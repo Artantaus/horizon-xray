@@ -40,9 +40,9 @@ No guessed mixin target is included. Horizon's native mixin manifest requires th
 
 ## Current blockers to a loadable build
 
-- No Rust/Cargo toolchain is installed in the execution environment.
+- No Rust/Cargo toolchain is installed in the current execution environment, so the foundation has not been compiled or tested here.
 - The exact full Horizon commit and matching mixins commit have not been recovered from an SDK bundle.
 - The renderer target function for the supplied commit has not yet been inspected; the mixin is deliberately not fabricated.
-- No destination GitHub repository is exposed to the connected GitHub account in this session.
+- The GitHub remote is configured at [Artantaus/horizon-xray](https://github.com/Artantaus/horizon-xray), and the foundation commits are pushed to `main`.
 
-Once those inputs are available, add the Horizon adapter and mixin files, pin the native manifest, run `cargo horizon-mod check` and `cargo horizon-mod build`, then test water/lava, block entities, custom ores, chunk reloads and toggle transitions in the game.
+Once the SDK inputs are available, add the Horizon adapter and mixin files, pin the native manifest, run `cargo horizon-mod check` and `cargo horizon-mod build`, then test water/lava, block entities, custom ores, chunk reloads and toggle transitions in the game.
