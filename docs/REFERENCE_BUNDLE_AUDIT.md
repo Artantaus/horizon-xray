@@ -1,65 +1,156 @@
-# Audit of the supplied Horizon example bundles
+# Audit of the supplied Horizon example bundles and X-Ray routes
 
-Inspected inputs:
+This document records what was directly inspected and what remains a design hypothesis. No renderer implementation is claimed complete.
+
+## 1. Legacy examples: minimap and zoom
+
+Inputs inspected:
 
 - `minimap.hnmod`
 - `zoom.hnmod`
 
-Both archives are ZIP bundles using the legacy native-mixin layout.
+Both are ZIP bundles using the legacy native-mixin layout.
 
-## Shared metadata
+### Shared metadata
 
 Both `horizon-native.json` files declare:
 
 - game: `26.3`
 - hooks: `1`
-- tested Horizon revision: `6f8c7a0e5d531d3834c4d0be4659a1db8e7e5c2a`
+- Horizon revision: `6f8c7a0e5d531d3834c4d0be4659a1db8e7e5c2a`
 - Horizon Mixins revision: `0d6b103c70633d8fd9443d8d0acd3aadaacedb06`
 - schema: `1`
 
-This differs from the target Nightly named by the project owner: `nightly-2026-11-18-6d765e0`. Hook-only bundles may be compatible with later builds when their required hook API is present, but a new injection into renderer internals must be pinned and checked against the exact target source.
+These pins are not the target build for this project.
 
-## Patterns demonstrated
+### Patterns demonstrated
 
-### Minimap
+**Minimap**
+- Registers a Mods-screen entry through `native_mods`.
+- Exposes settings through `native_settings`.
+- Persists setting changes with `native_settings_click`, `native_setting` and `native_set_setting`.
+- Uses `native_minimap` to contribute a `NativeMinimap` value.
 
-- Adds a row to the Mods screen through `native_mods`.
-- Exposes configuration labels through `native_settings`.
-- Persists button changes through `native_settings_click`, `native_setting` and `native_set_setting`.
-- Uses the `native_minimap` hook to contribute a `NativeMinimap` value.
-- Keeps pure settings logic in a module under `mixins/minimap/runtime.rs`.
-
-### Zoom
-
-- Uses `native_key` for a configurable key binding.
-- Uses `native_wheel` for scroll input.
+**Zoom**
+- Registers a configurable key through `native_key`.
+- Handles wheel input through `native_wheel`.
 - Uses `native_zoom` to contribute a `NativeZoom` value.
-- Reuses the same Mods list/settings/settings-click pattern.
-- Keeps zoom state and pure settings logic in `mixins/zoom/runtime.rs`.
 
-These are useful references for settings, key bindings, state, and stable native hook injections.
+These are useful historical references for controls and UI, but they are not the package format we should target for a current `.hmod`.
 
-## Important limitation for X-Ray opacity
+## 2. Modern example: Gamma 1.0.2
 
-Neither supplied archive changes terrain chunk meshes or per-block opacity. The public visibility Part is boolean (draw the block or hide it); it is not a partial-alpha control and also affects fluid/block-entity visibility. It cannot satisfy this project's protected-fluid and reduced-opacity requirements by itself.
+Input inspected: `gamma-1.0.2.hmod`.
 
-Two renderer routes need investigation against the exact target build:
+This is a modern native-source `.hmod` archive. It contains:
+- `horizon-mod.toml`
+- `Cargo.toml` and `Cargo.lock`
+- `src/lib.rs`
+- `src/mixins/tick_gamma.rs`
+- namespaced language assets
 
-1. A chunk-meshing/native mixin that changes eligible solid block geometry/material to a translucent path while leaving fluids and block entities untouched.
-2. Horizon's shader material route: the shader API supports material entries mapped to blocks/sprites and a translucent flag, while a material shader can choose alpha. This could be a cleaner opacity implementation, but the mapping and dynamic modded-ore selection behavior must be validated. A shader pack alone does not provide the required shortcut key; a native bridge may be necessary.
+The manifest pins:
+- game: `26.3`
+- Horizon: `0a875da91dbb0fdcb7ba8c42c11341aa229af51a`
+- Mixins: `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`
 
-Do not claim either route is complete until it is built and tested on Nightly `6d765e0`.
+That Horizon pin is the 20 November build, not this project's 18 November Nightly. The archive is therefore a source/API reference, not a drop-in package for the project's target.
 
-## Package-format caution
+### Patterns we can reuse
 
-The supplied files are `.hnmod`, not `.hmod`. Current Horizon documentation describes the modern `.hmod` native-source package separately and says launchers from 0.2.70 onward do not load old `.hnmod` bundles. The owner previously reported launcher 0.2.0, so the exact installed launcher build/format support needs to remain explicit before choosing which output extension to target.
+- A modern native mod has a root `horizon-mod.toml` and a Cargo crate.
+- The Cargo dependency points to the build-specific local SDK under `.horizon/sdk/api/crates/horizon-mod-api`.
+- `#[mod_api::horizon_mod]` implements `mod_api::Hooks`.
+- `Registrar::register_key_mapping` exposes a rebindable key in Controls.
+- `Registrar::register_setting` exposes a setting in Options > Mods.
+- A `[[native.bridge]]` declaration exposes selected game fields to a native mixin helper.
+- A `[[native.mixin]]` entry patches an exact function using a typed helper and bindings.
+- Gamma changes only the renderer's gamma field; it does not demonstrate block meshing or translucency.
 
-Modern native `.hmod` packages use a root `horizon-mod.toml`, Cargo project and Rust sources. Legacy `.hnmod` packages use `horizon-native.json`, `horizon-mixin.toml` and helper/module source under `mixins/<id>/`.
+We can use this structure for X-Ray's UI, shortcut, persistent setting and main mod entry. We must replace Gamma's build pins with the exact pins below before building.
 
-## Next required verification
+## 3. Exact target pin discovered for Nightly 6d765e0
 
-- Confirm exact launcher build string (not only the major/minor shorthand).
-- Resolve the full Horizon source commit behind Nightly `6d765e0`.
-- Resolve the matching Horizon Mixins revision or SDK pin for that build.
-- Inspect the target's render pipeline and available shader API/version before choosing a renderer route.
-- Build and test on the target instance; do not ship a placeholder package as a working X-Ray mod.
+A public native-mod project records its compatibility metadata at the commit that migrated to the same Nightly:
+
+- Reference commit: [DraimHorizon 7a6f3746](https://github.com/DraimCiDo/DraimHorizon/commit/7a6f3746d683697ad7e34f6ebe57f11b165815e4)
+- `compatibility.json` at that commit records:
+  - Horizon repository: `horizon-rust/horizon`
+  - Horizon revision: `6d765e0ea3207d5dddeee87b0c64e09222767993`
+  - Horizon Mixins repository: `horizon-rust/horizon-mixins`
+  - Mixins revision: `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`
+  - game: `26.3`
+  - channel: `nightly`
+
+This is the exact full source pin for the requested Nightly, not a guess from its seven-character display name.
+
+That same reference project's Horizon platform notes describe the modern flat `.hmod` route: the package contains `horizon-mod.toml`, a Cargo project, Rust sources and assets. The launcher builds the native mod against the prebuilt, exact-build Mod SDK; it does not need to rebuild the whole game source.
+
+## 4. X-Ray rendering reference: Sunset
+
+A separate Horizon project, Sunset, contains an X-Ray mesher implementation. Its inspected code:
+- sets a list of block-state IDs which should remain visible;
+- filters other block states as air while a chunk section is being meshed;
+- rebuilds affected sections when the selected block list or toggle changes;
+- preserves water/lava according to its own configuration.
+
+This demonstrates that a native mesher hook is a real path for X-Ray behavior. However, the inspected implementation is a **hide/show** X-Ray, not the reduced-opacity behavior requested here. Its code is from a different Horizon branch/build and must not be copied into this project as if it were compatible with Nightly `6d765e0`.
+
+The relevant files in that reference are:
+- `client/mixins/sunset/xray.rs`
+- `client/mixins/sunset/xray_flags.rs`
+- `client/mixins/sunset/xray_get.rs`
+- `client/mixins/sunset/xray_unpack.rs`
+- `client/sunset/src/xray.rs`
+
+## 5. Chosen direction for Horizon X-Ray
+
+Use Gamma's modern `.hmod` source structure for:
+- the Options > Mods controls;
+- the ore selection settings;
+- the player-adjustable opacity setting;
+- the rebindable shortcut;
+- persistence and toggle state.
+
+Use a target-pinned native rendering mixin for the terrain path.
+
+The desired rendering behavior remains:
+- selected ores render normally;
+- ordinary non-selected background blocks render with user-configured, non-zero reduced opacity;
+- water, lava and other fluid geometry remain unchanged;
+- block entities remain unchanged;
+- disabling X-Ray restores normal rendering;
+- a setting change invalidates/rebuilds affected chunk sections.
+
+### Important transparency constraint
+
+Do not assume that writing a lower alpha into an ordinary opaque material makes it translucent. Horizon's shader material/alpha documentation distinguishes coverage from alpha blending: a solid/opaque pass may use alpha for coverage rather than blending. A viable implementation must put eligible block geometry through a translucent rendering path (or provide an equivalent renderer-level composition), then apply the configured opacity there.
+
+A shader-only material edit is not yet proven to meet the requirement. The exact target's mesh output, layer assignment and fluid handling must be inspected before choosing the final patch. If a per-block mesh-stage classification is not available, we will evaluate a screen-space multi-layer composition as a separate prototype; it must preserve water/lava and must be performance-tested.
+
+## 6. Build and install route
+
+For a modern native `.hmod`:
+- the package is placed in the selected instance's `horizon-native-mods/` directory (or installed from the launcher's Mods page);
+- the launcher builds it against the instance's pinned SDK;
+- the command documented by the modern native-mod route is `horizon-launcher native-build <project> --instance <instance> --trust-native-code`.
+
+The launcher can fetch its SDK and native build toolchain when needed. Installing a finished `.hmod` does not require the player to manually clone the Horizon game source. A mod developer can additionally use `cargo horizon-mod check` and `cargo horizon-mod build`.
+
+Native mods run with the player's rights. Only install a source bundle whose contents you trust.
+
+## 7. Launcher-version check still required
+
+Modern `.hmod` support was introduced with launcher 0.2.70; launchers from that line onward refuse legacy `.hnmod` packages. The owner previously reported launcher version `0.2.0`, while also supplying a modern `.hmod` sample. Those statements do not by themselves establish the exact installed launcher build.
+
+Before delivering an installable artifact, record the full version shown in the launcher's About screen. If it is genuinely below the `.hmod` format introduction, the launcher must be updated to a compatible build.
+
+## 8. Remaining implementation work
+
+- Verify the actual installed launcher build from About.
+- Create the `.hmod` project pinned to Horizon `6d765e0ea3207d5dddeee87b0c64e09222767993` and Mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`.
+- Inspect the target SDK's renderer/mesher surface and identify a stable injection point.
+- Implement block classification and a true translucent path with configurable alpha.
+- Keep water, lava and block entities out of the alpha override.
+- Add tests for config, ore selection and protection rules.
+- Run the launcher-native build and test in the target instance. Do not label a source archive as a working X-Ray until those steps pass.
