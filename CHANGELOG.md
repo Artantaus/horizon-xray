@@ -1,14 +1,15 @@
 # Changelog
 
-## 0.1.0 — first Horizon native-source package
+## 0.1.0 — first native-source package generated
 
-- Add `dist/horizon-xray-0.1.0.hmod`, pinned to Nightly `f1bb66f`.
-- Add ore selection by namespaced block ID or merged registry tag.
-- Add player-controlled 10–90% background opacity (default 30%).
-- Add rebindable X-Ray toggle and ore-selection editor.
-- Re-emit eligible background cube faces through the translucent section pass.
-- Protect water, lava, fluid-bearing states, waterlogged states and block entities.
-- Leave complex, cutout, animated and already-translucent models vanilla-visible.
+- Generated a modern source `.hmod` for Nightly `f1bb66f`.
+- Added ore selection by namespaced block ID or merged registry tag.
+- Added player-controlled 10–90% background opacity (default 30%).
+- Added rebindable X-Ray toggle and ore-selection editor.
+- Re-emitted eligible background cube faces through the translucent section pass.
+- Protected water, lava, fluid-bearing states, waterlogged states and block entities.
+- Left complex, cutout, animated and already-translucent models vanilla-visible.
+- The archive has not yet been compiled by Horizon Launcher or tested in game.
 
 ## 0.1.1 — target Nightly update
 
