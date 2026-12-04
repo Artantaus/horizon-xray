@@ -1,0 +1,14 @@
+[package]
+name = "horizon-xray-core"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.85"
+license = "MIT"
+description = "Rendering policy core for a configurable Horizon X-Ray native mod"
+
+[lib]
+name = "horizon_xray_core"
+path = "src/lib.rs"
+
+[features]
+default = []
