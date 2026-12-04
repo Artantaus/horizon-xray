@@ -54,7 +54,7 @@ The manifest pins:
 - Horizon: `0a875da91dbb0fdcb7ba8c42c11341aa229af51a`
 - Mixins: `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`
 
-That Horizon pin is the 20 November build, not this project's 18 November Nightly. The archive is therefore a source/API reference, not a drop-in package for the project's target.
+That Horizon pin is the 20 November build, not this project's 18 November Nightly. Gamma is therefore a source/API reference, not a drop-in package for the project's target.
 
 ### Patterns we can reuse
 
@@ -67,7 +67,7 @@ That Horizon pin is the 20 November build, not this project's 18 November Nightl
 - A `[[native.mixin]]` entry patches an exact function using a typed helper and bindings.
 - Gamma changes only the renderer's gamma field; it does not demonstrate block meshing or translucency.
 
-We can use this structure for X-Ray's UI, shortcut, persistent setting and main mod entry. We must replace Gamma's build pins with the exact pins below before building.
+We can use this structure for X-Ray's UI, shortcut, persistent setting and main mod entry. We must replace Gamma's build pins with the exact target pins below before building.
 
 ## 3. Exact target pin discovered for Nightly 6d765e0
 
@@ -128,26 +128,38 @@ Do not assume that writing a lower alpha into an ordinary opaque material makes 
 
 A shader-only material edit is not yet proven to meet the requirement. The exact target's mesh output, layer assignment and fluid handling must be inspected before choosing the final patch. If a per-block mesh-stage classification is not available, we will evaluate a screen-space multi-layer composition as a separate prototype; it must preserve water/lava and must be performance-tested.
 
-## 6. Build and install route
+## 6. Launcher version confirmed from the user's About screenshot
+
+The screenshot shows:
+
+- Launcher: `0.2.0`
+- Game: `nightly-2026-11-18-6d765e0`
+
+Official Horizon documentation says launchers from `0.2.70` onward refuse the old `.hnmod` format and use the modern `.hmod` format. Launcher `0.2.70` release notes list the Horizon Mod API as a new feature. Therefore, launcher `0.2.0` is below the required minimum for this project's modern `.hmod` output.
+
+The supplied files explain the difference:
+- `minimap.hnmod` and `zoom.hnmod`: legacy native-mixin packages, suitable for the old launcher line.
+- `gamma-1.0.2.hmod`: modern native Mod API package, requiring a launcher with modern `.hmod` support.
+
+Gamma's manifest pins Horizon `0a875da91dbb0fdcb7ba8c42c11341aa229af51a` (Nightly 2026-11-20), not the target `6d765e0`. Do not install it as if it were built for this project's target.
+
+**Required action before installing the X-Ray package:** update to Horizon Launcher `0.2.70` or newer. This does not mean changing the Minecraft target: keep the installed Nightly `6d765e0` instance if the updated launcher still lists it, or reinstall that exact Nightly if needed. Do not delete the launcher's data folder when updating.
+
+## 7. Build and install route
 
 For a modern native `.hmod`:
 - the package is placed in the selected instance's `horizon-native-mods/` directory (or installed from the launcher's Mods page);
 - the launcher builds it against the instance's pinned SDK;
-- the command documented by the modern native-mod route is `horizon-launcher native-build <project> --instance <instance> --trust-native-code`.
+- the native build command is `horizon-launcher native-build <project> --instance <instance> --trust-native-code`.
 
-The launcher can fetch its SDK and native build toolchain when needed. Installing a finished `.hmod` does not require the player to manually clone the Horizon game source. A mod developer can additionally use `cargo horizon-mod check` and `cargo horizon-mod build`.
+A modern launcher can fetch its SDK and native build toolchain when needed. Installing a finished `.hmod` does not require the player to manually clone the Horizon game source. A mod developer can additionally use `cargo horizon-mod check` and `cargo horizon-mod build`.
 
 Native mods run with the player's rights. Only install a source bundle whose contents you trust.
 
-## 7. Launcher-version check still required
-
-Modern `.hmod` support was introduced with launcher 0.2.70; launchers from that line onward refuse legacy `.hnmod` packages. The owner previously reported launcher version `0.2.0`, while also supplying a modern `.hmod` sample. Those statements do not by themselves establish the exact installed launcher build.
-
-Before delivering an installable artifact, record the full version shown in the launcher's About screen. If it is genuinely below the `.hmod` format introduction, the launcher must be updated to a compatible build.
-
 ## 8. Remaining implementation work
 
-- Verify the actual installed launcher build from About.
+- Update launcher from `0.2.0` to at least `0.2.70`; verify it reports the new version in About.
+- Keep the Minecraft game target on Nightly `6d765e0`.
 - Create the `.hmod` project pinned to Horizon `6d765e0ea3207d5dddeee87b0c64e09222767993` and Mixins `e59da9094f0c2fdda6c627fe9eff22dec6a906f0`.
 - Inspect the target SDK's renderer/mesher surface and identify a stable injection point.
 - Implement block classification and a true translucent path with configurable alpha.
